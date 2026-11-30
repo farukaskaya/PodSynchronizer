@@ -1,0 +1,18 @@
+#!/bin/sh
+# podsync-panel - the program that runs inside the popped-up terminal.
+#
+# Runs podsync, then keeps the window open until Enter is pressed so the
+# summary can be read. $1 is the podsync binary; extra podsync arguments may
+# follow it.
+
+bin="${1:-podsync}"
+shift 2>/dev/null || true
+
+printf 'podsync\n'
+"$bin" "$@"
+status=$?
+
+printf '\n[%s] finished (exit %s). Press Enter to close this window.\n' \
+    "$(date +%H:%M:%S)" "$status"
+read -r _ || true
+exit "$status"

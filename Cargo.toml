@@ -1,0 +1,10 @@
+[package]
+name = "IPodSynchronizer"
+version = "0.1.0"
+edition = "2024"
+description = "One-way incremental music sync to a Rockbox iPod"
+license = "MIT"
+
+[[bin]]
+name = "podsync"
+path = "src/main.rs"

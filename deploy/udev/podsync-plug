@@ -1,0 +1,108 @@
+#!/bin/sh
+# podsync-plug - run by udev when a storage device is plugged in.
+#
+# This is NOT a daemon. It waits a few seconds for the desktop to mount the
+# device, and if that device is a Rockbox iPod it opens one xterm window
+# running podsync for the logged-in desktop user. Then it exits.
+#
+# Environment (all optional, useful for testing):
+#   PODSYNC_PLUG_WAIT=12       seconds to wait for the mount
+#   PODSYNC_PLUG_DRY_RUN=1     print what would happen, open nothing
+#   PODSYNC_PLUG_VERBOSE=1     explain on stderr
+#   PODSYNC_BIN=/path/podsync  override the binary to run
+
+set -u
+
+WAIT="${PODSYNC_PLUG_WAIT:-15}"
+LIBDIR="${PODSYNC_LIBDIR:-/usr/local/lib/podsync}"
+UNIT="podsync-popup"
+
+log() {
+    [ "${PODSYNC_PLUG_VERBOSE:-0}" = "1" ] && echo "podsync-plug: $*" >&2
+    return 0
+}
+
+# The user who owns the active graphical session (x11 or wayland).
+desktop_user() {
+    for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+        [ "$(loginctl show-session "$id" -p Active --value 2>/dev/null)" = "yes" ] || continue
+        case "$(loginctl show-session "$id" -p Type --value 2>/dev/null)" in
+            x11|wayland)
+                loginctl show-session "$id" -p Name --value 2>/dev/null
+                return 0
+                ;;
+        esac
+    done
+    return 1
+}
+
+# Deepest mounted volume that contains a .rockbox folder, if any.
+ipod_mount() {
+    found=""
+    for mount in $(findmnt -rno TARGET 2>/dev/null); do
+        [ -d "$mount/.rockbox" ] && found="$mount"
+    done
+    [ -n "$found" ] && printf '%s\n' "$found"
+}
+
+user=$(desktop_user) || {
+    log "no active graphical session; nothing to show"
+    exit 0
+}
+
+# DEVPATH is passed by the udev rule. Skip internal disks instantly instead of
+# waiting for a mount that will never be an iPod.
+case "${1:-}" in
+    *"/usb"*|*"/virtual/block/loop"*|"") ;;
+    *)
+        log "not a USB device; skipping"
+        exit 0
+        ;;
+esac
+
+mount=""
+waited=0
+while [ "$waited" -lt "$WAIT" ]; do
+    mount=$(ipod_mount)
+    [ -n "$mount" ] && break
+    sleep 1
+    waited=$((waited + 1))
+done
+
+if [ -z "$mount" ]; then
+    log "no Rockbox volume appeared within ${WAIT}s; ignoring this device"
+    exit 0
+fi
+
+home=$(getent passwd "$user" | cut -d: -f6)
+podsync="${PODSYNC_BIN:-$home/.local/bin/podsync}"
+if [ ! -x "$podsync" ]; then
+    podsync=$(command -v podsync 2>/dev/null) || {
+        log "podsync binary not found for $user"
+        exit 1
+    }
+fi
+
+xterm=$(command -v xterm 2>/dev/null || echo /usr/bin/xterm)
+if [ ! -x "$xterm" ]; then
+    log "xterm is not installed"
+    exit 1
+fi
+
+if [ "${PODSYNC_PLUG_DRY_RUN:-0}" = "1" ]; then
+    echo "would open $xterm for user $user"
+    echo "podsync binary: $podsync"
+    echo "iPod mount:     $mount"
+    exit 0
+fi
+
+# Hand the window to the user's own systemd manager so it runs in their
+# graphical session, with their environment and permissions. --collect removes
+# the transient unit when it finishes; the fixed unit name also prevents
+# several plug events from opening several windows.
+systemd-run --user --machine="${user}@.host" --collect --quiet \
+    --unit="$UNIT" \
+    --description="podsync ($mount)" \
+    "$xterm" -title "podsync - $mount" -geometry 110x34 \
+    -e "$LIBDIR/podsync-panel" "$podsync" \
+    || log "popup already open, or systemd-run failed"

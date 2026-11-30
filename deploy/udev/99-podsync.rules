@@ -1,0 +1,8 @@
+# Open a podsync terminal when a storage device is plugged in.
+#
+# udev runs this at plug-in time only. The helper is short-lived: it waits for
+# the desktop to mount the device, checks whether it is a Rockbox iPod, opens
+# the panel, and exits. Nothing stays resident in the background.
+#
+# Install with deploy/install-udev.sh (needs root, once).
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", IMPORT{builtin}="blkid", ENV{ID_FS_USAGE}=="filesystem", RUN{program}+="/usr/local/lib/podsync/podsync-plug $env{DEVPATH}"
