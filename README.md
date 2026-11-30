@@ -1,4 +1,4 @@
-# IPodSynchronizer
+# PodSynchronizer
 
 One-way, incremental music sync from a local folder to a **Rockbox** iPod.
 Linux only.
