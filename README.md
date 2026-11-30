@@ -43,13 +43,13 @@ Plug the iPod in. A terminal window appears:
 ```
 [2026-11-29 22:48:17Z] ...
 Source:      /home/you/Documents/Music
-Destination: /run/media/you/VICTIMSCREA/Music  (auto-detected)
+Destination: /run/media/you/IPOD/Music  (auto-detected)
 Source files: 266 (5.1 GiB)
 On iPod:      260 (5.0 GiB)
 
 To copy: 6 new, 0 updated (120.4 MiB)
 
-[1/6] add    VIN - Granule/02 - Fever Dream.flac (18.2 MiB) ... ok
+[1/6] add    Metal/02 - Master of Puppets.flac (18.2 MiB) ... ok
 ...
 Done: copied 6 of 6 file(s) (120.4 MiB), 260 already up to date, in 3.1s.
 ```
