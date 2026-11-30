@@ -173,7 +173,16 @@ If you browse by files/folders, no action is needed.
 ## Layout
 
 ```
-src/main.rs                 entire program
+src/main.rs                 entry point and module list
+src/cli.rs                  argument parsing and the help text
+src/scan.rs                 folder walking, copy with a size check
+src/plan.rs                 deciding what to add, update or skip
+src/device.rs               finding and validating the iPod's mount
+src/lock.rs                 single-instance lock
+src/report.rs               everything printed to the terminal
+src/sync.rs                 one-run orchestration
+src/watch.rs                foreground plug-in listener
+src/util.rs                 timestamps and human-readable sizes
 deploy/install.sh           build + install the binary to ~/.local/bin
 deploy/install-udev.sh      install the udev rule and helper (root)
 deploy/udev/99-podsync.rules  what the kernel runs on plug-in
